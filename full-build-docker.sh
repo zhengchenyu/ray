@@ -56,7 +56,7 @@ docker build -t "${BUILDER_IMAGE}" -f - . <<EOF
 FROM rayproject/base-deps:dev
 # Install necessary build tools that might be missing in base-deps
 # Also symlink python3 to /usr/local/bin so Bazel actions with restricted PATH can find it
-RUN sudo apt-get update && sudo apt-get install -y curl build-essential unzip git && \
+RUN sudo apt-get update && sudo apt-get install -y curl build-essential unzip git openjdk-11-jdk maven && \
     sudo ln -s /home/ray/anaconda3/bin/python /usr/local/bin/python3 && \
     sudo ln -s /home/ray/anaconda3/bin/python /usr/local/bin/python
 
@@ -84,6 +84,7 @@ docker run --rm \
     -w /ray \
     -e FULL_VERBOSITY=1 \
     -e RAY_COMMIT_SHA="${COMMIT_SHA}" \
+    -e RAY_INSTALL_JAVA=1 \
     "${BUILDER_IMAGE}" \
     /bin/bash -c "
         set -ex
