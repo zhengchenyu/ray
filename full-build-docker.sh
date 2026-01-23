@@ -77,6 +77,12 @@ EOF
 echo "--- Compiling Ray inside Docker ---"
 mkdir -p "${OUTPUT_WHEEL_DIR}"
 
+# Clean up old wheel files to avoid accumulation
+if [ -n "$(ls -A "${OUTPUT_WHEEL_DIR}"/*.whl 2>/dev/null)" ]; then
+    echo "Cleaning up old wheel files in ${OUTPUT_WHEEL_DIR}..."
+    rm -f "${OUTPUT_WHEEL_DIR}"/*.whl
+fi
+
 # We mount the source code to /ray
 # We use the builder image to run the build commands
 docker run --rm \
@@ -98,6 +104,9 @@ docker run --rm \
         # 2. Build Ray Wheel
         cd python
         
+        # Clean up dist directory to ensure only one wheel is generated
+        rm -rf dist
+
         # Inject Commit Hash into _version.py
         # 1. Replace placeholder {{RAY_COMMIT_SHA}}
         sed -i \"s/{{RAY_COMMIT_SHA}}/\${RAY_COMMIT_SHA}/g\" ray/_version.py
@@ -123,8 +132,8 @@ docker run --rm \
 
 # 3. Build Final Docker Image
 echo "--- Building Final Ray Docker Image ---"
-# Find the generated wheel
-WHEEL_FILE=$(ls "${OUTPUT_WHEEL_DIR}"/ray-*.whl | head -n 1)
+# Find the generated wheel (should be only one after cleaning dist directory)
+WHEEL_FILE=$(ls "${OUTPUT_WHEEL_DIR}"/ray-*.whl 2>/dev/null | head -n 1)
 WHEEL_NAME=$(basename "${WHEEL_FILE}")
 
 if [ -z "${WHEEL_FILE}" ]; then
